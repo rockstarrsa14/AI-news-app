@@ -1,0 +1,29 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 프로젝트 현황
+
+범위, 데이터 모델, API, 구현 순서의 기준 문서는 `PRD.md`(한국어)다. 현재는 기본 `create-next-app` 템플릿만 있다(Next.js 16.4.6, React 19.3, Tailwind 4, TypeScript, App Router, `src/` 디렉터리, 별칭 `@/*`). PRD의 기술 스택(Clerk, Neon + Drizzle, Anthropic SDK, Notion MCP 클라이언트)은 **아직 설치하지 않았다**. 각 의존성은 필요한 PRD 구현 단계(§12)에서 추가한다. 테스트 러너는 설정되어 있지 않다.
+
+## 명령어
+
+- `npm run dev` — 개발 서버
+- `npm run build` — 프로덕션 빌드(타입 체크 포함)
+- `npm run lint` — ESLint (flat config, `eslint.config.mjs`)
+
+## Next.js 버전 주의
+
+`AGENTS.md`에 따르면 이 Next.js 버전은 일반적인 학습 데이터와 다른 호환성 깨짐(breaking change)이 있다. Next.js 코드(라우팅, 미들웨어/프록시, 캐싱 등)를 작성하기 전에 `node_modules/next/dist/docs/`의 관련 가이드를 읽고, 폐기(deprecation) 안내를 따른다.
+
+## 아키텍처 (PRD 기준 계획)
+
+- **인증 모델:** 로그인은 Clerk를 사용한다. "게스트"는 첫 화면에서 선택하는 별도의 읽기 전용 모드([로그인] / [게스트로 보기])이며, 구현 방식은 미정이다(PRD §11, 예: 쿠키). 게스트는 같은 공유 데이터를 본다. 쓰기 API(`POST /api/news/fetch`, 카테고리 POST/PATCH/DELETE, `POST /api/news/[id]/save`)는 서버에서 Clerk 인증을 검증해야 하며 게스트에게는 403을 반환한다. UI에서 버튼을 숨기는 것만으로는 부족하다. GET 엔드포인트는 로그인 사용자와 게스트 모두에게 열려 있다.
+- **데이터:** Neon + Drizzle, 테이블은 `categories`와 `articles` 두 개다. 데이터는 모든 사용자가 공유한다(사용자별 구분 없음). `articles.url`은 unique이며 URL 정규화 후 비교한다. 이것이 재번역(Claude 비용)과 중복 카드를 막는 중복 제거 기준이다. 카테고리를 삭제하면 `articles.categoryId`는 null("미분류")이 된다. 초기 카테고리 5개를 시드한다.
+- **가져오기 파이프라인:** 두 RSS 피드(TechCrunch AI, The Verge AI) 읽기 → 이미 저장된 URL 제외 → 소스당 상한 적용 → 신규 기사를 병렬 처리(서버리스 타임아웃 대비) → 기사당 Claude 호출 1회로 한국어 제목, 한국어 요약, 현재 카테고리 이름+설명 중 선택한 카테고리를 생성 → 저장. 일부 실패 시에도 성공한 기사는 유지하고 오류 메시지를 보여주며, UI에 진행 상태를 표시한다.
+- **Notion 저장:** Next.js 서버가 Notion MCP 서버의 MCP 클라이언트로 동작하여 하나의 Notion 데이터베이스에 저장한다(제목, 요약, 카테고리, URL, 출처, 날짜). 중복 저장을 막기 위해 `articles.notionPageUrl`을 기록하고, 버튼은 "저장됨"으로 바뀐다.
+- **비밀 값:** Anthropic, Clerk, Neon, Notion 키는 환경변수로 관리하며 클라이언트에 노출하지 않는다.
+
+## 범위 밖 (만들지 말 것)
+
+카테고리 변경 후 기존 기사 재분류, 사용자별 데이터 분리, 소스 추가/삭제 UI, 자동 주기 수집(수집은 버튼 클릭 시에만 실행).
