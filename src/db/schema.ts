@@ -15,8 +15,11 @@ export const articles = pgTable(
     url: text().notNull().unique(),
     source: text().notNull(),
     titleOriginal: text().notNull(),
-    titleKo: text().notNull(),
-    summaryKo: text().notNull(),
+    // RSS 원문 설명(요약 입력용)
+    descriptionOriginal: text(),
+    // 번역·요약 전에는 null. 카드는 원문으로 대체 표시한다
+    titleKo: text(),
+    summaryKo: text(),
     imageUrl: text(),
     publishedAt: timestamp({ withTimezone: true }),
     // 카테고리 삭제 시 null = "미분류"

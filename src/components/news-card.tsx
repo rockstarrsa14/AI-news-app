@@ -2,7 +2,15 @@ import type { Article } from "@/db/schema";
 
 export type NewsCardData = Pick<
   Article,
-  "id" | "url" | "source" | "titleKo" | "summaryKo" | "publishedAt" | "notionPageUrl"
+  | "id"
+  | "url"
+  | "source"
+  | "titleOriginal"
+  | "descriptionOriginal"
+  | "titleKo"
+  | "summaryKo"
+  | "publishedAt"
+  | "notionPageUrl"
 > & { categoryName: string | null };
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", {
@@ -19,10 +27,10 @@ export function NewsCard({ article }: { article: NewsCardData }) {
         {article.categoryName ?? "미분류"}
       </span>
       <h2 className="line-clamp-2 text-base leading-snug font-semibold text-black">
-        {article.titleKo}
+        {article.titleKo ?? article.titleOriginal}
       </h2>
       <p className="line-clamp-3 text-sm leading-relaxed text-zinc-700">
-        {article.summaryKo}
+        {article.summaryKo ?? article.descriptionOriginal}
       </p>
       <p className="text-xs text-zinc-500">
         {article.source}

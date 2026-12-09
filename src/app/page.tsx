@@ -1,19 +1,22 @@
 import { Suspense } from "react";
-import { Show, SignInButton, UserButton } from "@clerk/nextjs";
-import { NewsFeed } from "@/components/news-feed";
+import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
+import { SignInButton } from "@clerk/nextjs";
 
 export default function Home() {
-  // <Show>는 요청 시점에 세션을 읽으므로 Cache Components 환경에서는 Suspense 안에 둔다.
+  // 세션은 요청 시점에 읽으므로 Cache Components 환경에서는 Suspense 안에 둔다.
   return (
     <Suspense fallback={<div className="flex-1 bg-zinc-50" />}>
-      <Show when="signed-out">
-        <LoginScreen />
-      </Show>
-      <Show when="signed-in">
-        <AppShell />
-      </Show>
+      <Gate />
     </Suspense>
   );
+}
+
+// 로그인 상태면 대시보드로, 아니면 로그인 화면을 보여준다.
+async function Gate() {
+  const { userId } = await auth();
+  if (userId) redirect("/dashboard");
+  return <LoginScreen />;
 }
 
 function LoginScreen() {
@@ -36,21 +39,5 @@ function LoginScreen() {
         </button>
       </SignInButton>
     </main>
-  );
-}
-
-function AppShell() {
-  return (
-    <div className="flex flex-1 flex-col bg-zinc-50">
-      <header className="flex items-center justify-between border-b border-navy bg-navy px-6 py-4">
-        <h1 className="text-lg font-bold tracking-tight text-white">
-          AI news collection
-        </h1>
-        <UserButton />
-      </header>
-      <main className="flex flex-1 flex-col">
-        <NewsFeed />
-      </main>
-    </div>
   );
 }

@@ -1,10 +1,14 @@
 import { Suspense } from "react";
 import { Show, UserButton } from "@clerk/nextjs";
-import { desc, eq, isNull, sql } from "drizzle-orm";
+import { count, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { articles, categories } from "@/db/schema";
 import { CategoryBar } from "@/components/category-bar";
 import { NewsCard } from "@/components/news-card";
+import { Pagination } from "@/components/pagination";
+import { FetchNewsButton } from "@/components/fetch-news-button";
+
+const PAGE_SIZE = 9;
 
 export const metadata = { title: "대시보드 | AI news collection" };
 
@@ -18,7 +22,10 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
         </h1>
         <Suspense fallback={null}>
           <Show when="signed-in">
-            <UserButton />
+            <div className="flex items-center gap-4">
+              <FetchNewsButton />
+              <UserButton />
+            </div>
           </Show>
         </Suspense>
       </header>
@@ -36,7 +43,7 @@ async function DashboardContent({
 }: {
   searchParams: PageProps<"/dashboard">["searchParams"];
 }) {
-  const { category } = await searchParams;
+  const { category, page: pageParam } = await searchParams;
   const selected = typeof category === "string" ? category : undefined;
 
   const filter =
@@ -46,25 +53,42 @@ async function DashboardContent({
         ? eq(articles.categoryId, Number(selected))
         : undefined;
 
-  const [categoryList, rows] = await Promise.all([
+  const requested =
+    typeof pageParam === "string" && /^\d+$/.test(pageParam) ? Number(pageParam) : 1;
+
+  const [categoryList, [{ total }]] = await Promise.all([
     db.select().from(categories).orderBy(categories.id),
-    db
-      .select({
-        id: articles.id,
-        url: articles.url,
-        source: articles.source,
-        titleKo: articles.titleKo,
-        summaryKo: articles.summaryKo,
-        publishedAt: articles.publishedAt,
-        notionPageUrl: articles.notionPageUrl,
-        categoryName: categories.name,
-      })
-      .from(articles)
-      .leftJoin(categories, eq(articles.categoryId, categories.id))
-      .where(filter)
-      // 최신순: 발행일 내림차순(없으면 뒤로), 같으면 수집 시각 내림차순
-      .orderBy(sql`${articles.publishedAt} desc nulls last`, desc(articles.createdAt)),
+    db.select({ total: count() }).from(articles).where(filter),
   ]);
+
+  // 범위를 벗어난 페이지 번호는 마지막(또는 첫) 페이지로 보정한다
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(Math.max(1, requested), totalPages);
+
+  const rows = await db
+    .select({
+      id: articles.id,
+      url: articles.url,
+      source: articles.source,
+      titleOriginal: articles.titleOriginal,
+      descriptionOriginal: articles.descriptionOriginal,
+      titleKo: articles.titleKo,
+      summaryKo: articles.summaryKo,
+      publishedAt: articles.publishedAt,
+      notionPageUrl: articles.notionPageUrl,
+      categoryName: categories.name,
+    })
+    .from(articles)
+    .leftJoin(categories, eq(articles.categoryId, categories.id))
+    .where(filter)
+    // 최신순: 발행일 내림차순(없으면 뒤로), 같으면 수집 시각·id 내림차순(페이지 경계 안정화)
+    .orderBy(
+      sql`${articles.publishedAt} desc nulls last`,
+      desc(articles.createdAt),
+      desc(articles.id),
+    )
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
 
   return (
     <>
@@ -78,6 +102,7 @@ async function DashboardContent({
           ))}
         </div>
       )}
+      <Pagination page={page} totalPages={totalPages} category={selected} />
     </>
   );
 }
