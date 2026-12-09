@@ -8,6 +8,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-navy: #0b1f3a;
+  --color-navy-hover: #13305a;
+  --color-navy-soft: #e8edf5;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
