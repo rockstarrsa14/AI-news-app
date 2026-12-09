@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 범위, 데이터 모델, API, 구현 순서의 기준 문서는 `PRD.md`(한국어)다. 현재는 기본 `create-next-app` 템플릿만 있다(Next.js 16.4.6, React 19.3, Tailwind 4, TypeScript, App Router, `src/` 디렉터리, 별칭 `@/*`). PRD의 기술 스택(Clerk, Neon + Drizzle, Anthropic SDK, Notion MCP 클라이언트)은 **아직 설치하지 않았다**. 각 의존성은 필요한 PRD 구현 단계(§12)에서 추가한다. 테스트 러너는 설정되어 있지 않다.
 
+## UI 가이드
+
+화면·스타일 작업(컬러, 레이아웃, 카드/카테고리 컴포넌트, 버튼, 상태 표시 등)은 `ui.md`를 따른다. UI 코드를 작성하거나 수정하기 전에 `ui.md`를 먼저 읽는다.
+
 ## 명령어
 
 - `npm run dev` — 개발 서버
