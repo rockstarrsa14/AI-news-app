@@ -4,7 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 현황
 
-범위, 데이터 모델, API, 구현 순서의 기준 문서는 `PRD.md`(한국어)다. 현재는 기본 `create-next-app` 템플릿만 있다(Next.js 16.4.6, React 19.3, Tailwind 4, TypeScript, App Router, `src/` 디렉터리, 별칭 `@/*`). PRD의 기술 스택(Clerk, Neon + Drizzle, Anthropic SDK, Notion MCP 클라이언트)은 **아직 설치하지 않았다**. 각 의존성은 필요한 PRD 구현 단계(§12)에서 추가한다. 테스트 러너는 설정되어 있지 않다.
+범위, 데이터 모델, API, 구현 순서의 기준 문서는 `PRD.md`(한국어)다. 스택은 Next.js 16.4.6(App Router, `cacheComponents` 사용, `src/` 디렉터리, 별칭 `@/*`), React 19.3, Tailwind 4, TypeScript이며, Clerk, Neon + Drizzle, Anthropic SDK, Notion MCP 클라이언트, `fast-xml-parser`가 설치되어 있다. 테스트 러너는 설정되어 있지 않다.
+
+구현됨:
+
+- Clerk 로그인 화면(`src/app/page.tsx`)과 `src/proxy.ts`
+- 대시보드(`src/app/dashboard/page.tsx`): 카테고리 필터(`?category=`), 키워드 검색(`?q=`, 한국어·원문의 제목과 요약), 페이지네이션(`?page=`, 9개씩). DB는 서버 컴포넌트에서 직접 조회한다
+- 뉴스 가져오기(`POST /api/news/fetch`, `src/lib/rss/`): 최근 24시간, 소스당 최대 30개, Claude(`src/lib/ai/enrich.ts`) 동시 5건
+- Notion 저장(`POST /api/news/[id]/save`, `src/lib/notion/`)
+- DB 스키마(`src/db/schema.ts`), 마이그레이션(`drizzle/`), 시드
+
+아직 없음:
+
+- 첫 화면의 [게스트로 보기] 버튼(`/dashboard`는 로그인 없이 URL로 열면 읽기 전용으로 보인다)
+- 카테고리 추가/수정/삭제 API와 UI
+- `GET /api/news`, `GET /api/categories`
 
 ## UI 가이드
 
@@ -15,6 +29,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run dev` — 개발 서버
 - `npm run build` — 프로덕션 빌드(타입 체크 포함)
 - `npm run lint` — ESLint (flat config, `eslint.config.mjs`)
+- `npm run db:generate` / `npm run db:migrate` — Drizzle 마이그레이션 생성 / 적용
+- `npm run db:seed` — 초기 카테고리 시드
+- `npm run db:studio` — Drizzle Studio
+
+환경변수는 `.env.local`에 둔다: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NOTION_TOKEN`, `NOTION_DATA_SOURCE_ID`.
 
 ## 새 기능 개발 워크플로
 
@@ -30,7 +49,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `AGENTS.md`에 따르면 이 Next.js 버전은 일반적인 학습 데이터와 다른 호환성 깨짐(breaking change)이 있다. Next.js 코드(라우팅, 미들웨어/프록시, 캐싱 등)를 작성하기 전에 `node_modules/next/dist/docs/`의 관련 가이드를 읽고, 폐기(deprecation) 안내를 따른다.
 
-## 아키텍처 (PRD 기준 계획)
+## 아키텍처 (PRD 기준, 미구현 항목은 "프로젝트 현황" 참고)
 
 - **인증 모델:** 로그인은 Clerk를 사용한다. "게스트"는 첫 화면에서 선택하는 별도의 읽기 전용 모드([로그인] / [게스트로 보기])이며, 구현 방식은 미정이다(PRD §11, 예: 쿠키). 게스트는 같은 공유 데이터를 본다. 쓰기 API(`POST /api/news/fetch`, 카테고리 POST/PATCH/DELETE, `POST /api/news/[id]/save`)는 서버에서 Clerk 인증을 검증해야 하며 게스트에게는 403을 반환한다. UI에서 버튼을 숨기는 것만으로는 부족하다. GET 엔드포인트는 로그인 사용자와 게스트 모두에게 열려 있다.
 - **데이터:** Neon + Drizzle, 테이블은 `categories`와 `articles` 두 개다. 데이터는 모든 사용자가 공유한다(사용자별 구분 없음). `articles.url`은 unique이며 URL 정규화 후 비교한다. 이것이 재번역(Claude 비용)과 중복 카드를 막는 중복 제거 기준이다. 카테고리를 삭제하면 `articles.categoryId`는 null("미분류")이 된다. 초기 카테고리 5개를 시드한다.
