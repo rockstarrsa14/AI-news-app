@@ -87,7 +87,7 @@
 4. **메타 줄:** `출처 · 날짜` (`text-xs text-zinc-500`).
 5. **액션 줄** (`mt-auto flex items-center justify-between border-t border-zinc-100 pt-3`):
    - 좌: `원문 보기` 링크 — `text-sm font-medium text-navy hover:underline`, `target="_blank" rel="noopener noreferrer"`.
-   - 우: `Notion에 저장` 버튼(아래 7절). 저장 완료 시 `저장됨`.
+   - 우: `뉴스 저장` 버튼(아래 7절). 저장 완료 시 `저장됨`.
 
 ## 7. 버튼
 

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Show, UserButton } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { count, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { articles, categories } from "@/db/schema";
@@ -56,7 +57,8 @@ async function DashboardContent({
   const requested =
     typeof pageParam === "string" && /^\d+$/.test(pageParam) ? Number(pageParam) : 1;
 
-  const [categoryList, [{ total }]] = await Promise.all([
+  const [{ userId }, categoryList, [{ total }]] = await Promise.all([
+    auth(),
     db.select().from(categories).orderBy(categories.id),
     db.select({ total: count() }).from(articles).where(filter),
   ]);
@@ -98,7 +100,7 @@ async function DashboardContent({
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((a) => (
-            <NewsCard key={a.id} article={a} />
+            <NewsCard key={a.id} article={a} canSave={!!userId} />
           ))}
         </div>
       )}

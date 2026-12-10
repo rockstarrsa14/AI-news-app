@@ -1,4 +1,5 @@
 import type { Article } from "@/db/schema";
+import { SaveNewsButton, SavedBadge } from "@/components/save-news-button";
 
 export type NewsCardData = Pick<
   Article,
@@ -20,7 +21,13 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", {
   day: "numeric",
 });
 
-export function NewsCard({ article }: { article: NewsCardData }) {
+export function NewsCard({
+  article,
+  canSave,
+}: {
+  article: NewsCardData;
+  canSave: boolean;
+}) {
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-navy hover:shadow-md">
       <span className="w-fit rounded-full bg-navy-soft px-2.5 py-0.5 text-xs font-medium text-navy">
@@ -52,10 +59,10 @@ export function NewsCard({ article }: { article: NewsCardData }) {
         >
           원문 보기
         </a>
-        {article.notionPageUrl && (
-          <span className="cursor-default rounded-lg bg-zinc-100 px-3 py-1.5 text-sm text-zinc-500">
-            저장됨
-          </span>
+        {article.notionPageUrl ? (
+          <SavedBadge />
+        ) : (
+          canSave && <SaveNewsButton articleId={article.id} />
         )}
       </div>
     </article>

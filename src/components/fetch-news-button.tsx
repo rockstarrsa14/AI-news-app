@@ -7,6 +7,7 @@ type IngestResult = {
   fetched: number;
   withinWindow: number;
   inserted: number;
+  failed: number;
   skippedDuplicate: number;
   errors: { source: string; message: string }[];
 };
@@ -59,7 +60,7 @@ export function FetchNewsButton() {
       </button>
       <div role="status" aria-live="polite" className="text-xs text-white/80">
         {status.kind === "done" &&
-          `새 기사 ${status.result.inserted}건 저장 · 중복 ${status.result.skippedDuplicate}건 제외` +
+          `새 기사 ${status.result.inserted}건 번역·저장${status.result.failed ? ` · ${status.result.failed}건 실패` : ""} · 중복 ${status.result.skippedDuplicate}건 제외` +
             status.result.errors.map((e) => ` · ${e.source} 실패(${e.message})`).join("")}
         {status.kind === "error" && status.message}
       </div>
