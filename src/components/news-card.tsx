@@ -1,4 +1,5 @@
 import type { Article } from "@/db/schema";
+import { DeleteNewsButton } from "@/components/delete-news-button";
 import { SaveNewsButton, SavedBadge } from "@/components/save-news-button";
 
 export type NewsCardData = Pick<
@@ -23,16 +24,24 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", {
 
 export function NewsCard({
   article,
-  canSave,
+  canEdit,
 }: {
   article: NewsCardData;
-  canSave: boolean;
+  canEdit: boolean;
 }) {
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-navy hover:shadow-md">
-      <span className="w-fit rounded-full bg-navy-soft px-2.5 py-0.5 text-xs font-medium text-navy">
-        {article.categoryName ?? "미분류"}
-      </span>
+      <div className="flex items-start justify-between gap-2">
+        <span className="w-fit rounded-full bg-navy-soft px-2.5 py-0.5 text-xs font-medium text-navy">
+          {article.categoryName ?? "미분류"}
+        </span>
+        {canEdit && (
+          <DeleteNewsButton
+            articleId={article.id}
+            title={article.titleKo ?? article.titleOriginal}
+          />
+        )}
+      </div>
       <h2 className="line-clamp-2 text-base leading-snug font-semibold text-black">
         {article.titleKo ?? article.titleOriginal}
       </h2>
@@ -62,7 +71,7 @@ export function NewsCard({
         {article.notionPageUrl ? (
           <SavedBadge />
         ) : (
-          canSave && <SaveNewsButton articleId={article.id} />
+          canEdit && <SaveNewsButton articleId={article.id} />
         )}
       </div>
     </article>

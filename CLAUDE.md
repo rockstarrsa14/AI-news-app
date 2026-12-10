@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 대시보드(`src/app/dashboard/page.tsx`): 카테고리 필터(`?category=`), 키워드 검색(`?q=`, 한국어·원문의 제목과 요약), 페이지네이션(`?page=`, 9개씩). DB는 서버 컴포넌트에서 직접 조회한다
 - 뉴스 가져오기(`POST /api/news/fetch`, `src/lib/rss/`): 최근 24시간, 소스당 최대 30개, Claude(`src/lib/ai/enrich.ts`) 동시 5건
 - Notion 저장(`POST /api/news/[id]/save`, `src/lib/notion/`)
+- 뉴스 삭제(`DELETE /api/news/[id]`): 카드 오른쪽 상단 X 버튼, DB에서 완전 삭제
 - DB 스키마(`src/db/schema.ts`), 마이그레이션(`drizzle/`), 시드
 
 아직 없음:
@@ -51,7 +52,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 아키텍처 (PRD 기준, 미구현 항목은 "프로젝트 현황" 참고)
 
-- **인증 모델:** 로그인은 Clerk를 사용한다. "게스트"는 첫 화면에서 선택하는 별도의 읽기 전용 모드([로그인] / [게스트로 보기])이며, 구현 방식은 미정이다(PRD §11, 예: 쿠키). 게스트는 같은 공유 데이터를 본다. 쓰기 API(`POST /api/news/fetch`, 카테고리 POST/PATCH/DELETE, `POST /api/news/[id]/save`)는 서버에서 Clerk 인증을 검증해야 하며 게스트에게는 403을 반환한다. UI에서 버튼을 숨기는 것만으로는 부족하다. GET 엔드포인트는 로그인 사용자와 게스트 모두에게 열려 있다.
+- **인증 모델:** 로그인은 Clerk를 사용한다. "게스트"는 첫 화면에서 선택하는 별도의 읽기 전용 모드([로그인] / [게스트로 보기])이며, 구현 방식은 미정이다(PRD §11, 예: 쿠키). 게스트는 같은 공유 데이터를 본다. 쓰기 API(`POST /api/news/fetch`, 카테고리 POST/PATCH/DELETE, `POST /api/news/[id]/save`, `DELETE /api/news/[id]`)는 서버에서 Clerk 인증을 검증해야 하며 게스트에게는 403을 반환한다. UI에서 버튼을 숨기는 것만으로는 부족하다. GET 엔드포인트는 로그인 사용자와 게스트 모두에게 열려 있다.
 - **데이터:** Neon + Drizzle, 테이블은 `categories`와 `articles` 두 개다. 데이터는 모든 사용자가 공유한다(사용자별 구분 없음). `articles.url`은 unique이며 URL 정규화 후 비교한다. 이것이 재번역(Claude 비용)과 중복 카드를 막는 중복 제거 기준이다. 카테고리를 삭제하면 `articles.categoryId`는 null("미분류")이 된다. 초기 카테고리 5개를 시드한다.
 - **가져오기 파이프라인:** 두 RSS 피드(TechCrunch AI, The Verge AI) 읽기 → 이미 저장된 URL 제외 → 소스당 상한 적용 → 신규 기사를 병렬 처리(서버리스 타임아웃 대비) → 기사당 Claude 호출 1회로 한국어 제목, 한국어 요약, 현재 카테고리 이름+설명 중 선택한 카테고리를 생성 → 저장. 일부 실패 시에도 성공한 기사는 유지하고 오류 메시지를 보여주며, UI에 진행 상태를 표시한다.
 - **Notion 저장:** Next.js 서버가 Notion MCP 서버의 MCP 클라이언트로 동작하여 하나의 Notion 데이터베이스에 저장한다(제목, 요약, 카테고리, URL, 출처, 날짜). 중복 저장을 막기 위해 `articles.notionPageUrl`을 기록하고, 버튼은 "저장됨"으로 바뀐다.

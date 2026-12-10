@@ -81,7 +81,7 @@
 `flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:shadow-md hover:border-zinc-300`
 
 카드 구성(위 → 아래):
-1. **카테고리 배지:** `w-fit rounded-full bg-navy-soft px-2.5 py-0.5 text-xs font-medium text-navy`
+1. **카테고리 배지:** `w-fit rounded-full bg-navy-soft px-2.5 py-0.5 text-xs font-medium text-navy`. 같은 줄 오른쪽 끝에 **삭제(X) 버튼**(`size-9`, `text-zinc-500 hover:bg-zinc-100 hover:text-navy`, 로그인 사용자에게만 표시).
 2. **한국어 제목:** 3절 카드 제목 스타일.
 3. **한국어 요약:** 3절 카드 요약 스타일.
 4. **메타 줄:** `출처 · 날짜` (`text-xs text-zinc-500`).
