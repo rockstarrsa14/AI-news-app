@@ -16,6 +16,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run build` — 프로덕션 빌드(타입 체크 포함)
 - `npm run lint` — ESLint (flat config, `eslint.config.mjs`)
 
+## 새 기능 개발 워크플로
+
+새 기능은 `/news-workflow [브랜치 이름]` 슬래시 명령으로 개발한다(정의: `.claude/commands/news-workflow.md`).
+
+1. 현재 상태 확인 (`main`이 아니면 경고 후 이동할지 질문)
+2. 새 브랜치 생성 (이름이 없으면 기능을 묻고 영어 소문자-하이픈 형식으로 제안)
+3. 개발 시작 안내 및 기술 스택·컨벤션 정리
+4. `완료` 또는 `done` 입력 시 lint·build 실행, 커밋 메시지 제안, 사용자 확인 후 커밋하고 `main`에 병합
+5. 작업 내용 요약 (push는 요청할 때만)
+
 ## Next.js 버전 주의
 
 `AGENTS.md`에 따르면 이 Next.js 버전은 일반적인 학습 데이터와 다른 호환성 깨짐(breaking change)이 있다. Next.js 코드(라우팅, 미들웨어/프록시, 캐싱 등)를 작성하기 전에 `node_modules/next/dist/docs/`의 관련 가이드를 읽고, 폐기(deprecation) 안내를 따른다.
