@@ -126,7 +126,7 @@ async function DashboardContent({
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((a) => (
-            <NewsCard key={a.id} article={a} canSave={!!userId} />
+            <NewsCard key={a.id} article={a} canEdit={!!userId} />
           ))}
         </div>
       )}
