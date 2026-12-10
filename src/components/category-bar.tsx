@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Category } from "@/db/schema";
+import { dashboardHref } from "@/lib/dashboard-href";
 
 const base =
   "inline-flex min-h-9 shrink-0 items-center rounded-full border px-4 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -11,18 +12,16 @@ const active = "border-navy bg-navy text-white";
 export function CategoryBar({
   categories,
   selected,
+  q,
 }: {
   categories: Pick<Category, "id" | "name">[];
   selected: string | undefined;
+  q: string | undefined;
 }) {
   const items = [
-    { key: undefined, label: "전체", href: "/dashboard" },
-    ...categories.map((c) => ({
-      key: String(c.id),
-      label: c.name,
-      href: `/dashboard?category=${c.id}`,
-    })),
-    { key: "none", label: "미분류", href: "/dashboard?category=none" },
+    { key: undefined, label: "전체" },
+    ...categories.map((c) => ({ key: String(c.id), label: c.name })),
+    { key: "none", label: "미분류" },
   ];
 
   return (
@@ -36,7 +35,8 @@ export function CategoryBar({
         return (
           <Link
             key={item.label}
-            href={item.href}
+            // 카테고리를 바꿔도 검색어는 유지한다
+            href={dashboardHref({ category: item.key, q })}
             aria-pressed={isActive}
             className={`${base} ${isActive ? active : idle}`}
           >

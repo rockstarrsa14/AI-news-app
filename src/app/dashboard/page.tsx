@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import { Show, UserButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
-import { count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { articles, categories } from "@/db/schema";
 import { CategoryBar } from "@/components/category-bar";
 import { NewsCard } from "@/components/news-card";
 import { Pagination } from "@/components/pagination";
+import { SearchBar } from "@/components/search-bar";
 import { FetchNewsButton } from "@/components/fetch-news-button";
 
 const PAGE_SIZE = 9;
@@ -44,15 +45,30 @@ async function DashboardContent({
 }: {
   searchParams: PageProps<"/dashboard">["searchParams"];
 }) {
-  const { category, page: pageParam } = await searchParams;
+  const { category, q: qParam, page: pageParam } = await searchParams;
   const selected = typeof category === "string" ? category : undefined;
+  const q = typeof qParam === "string" ? qParam.trim().slice(0, 100) || undefined : undefined;
 
-  const filter =
+  const categoryFilter =
     selected === "none"
       ? isNull(articles.categoryId)
       : selected && /^\d+$/.test(selected)
         ? eq(articles.categoryId, Number(selected))
         : undefined;
+
+  // 검색어의 %, _, \는 와일드카드가 아니라 글자 그대로 찾는다
+  const pattern = q && `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  // 한국어 제목·요약과 영어 원문을 대소문자 구분 없이 검색한다
+  const searchFilter = pattern
+    ? or(
+        ilike(articles.titleKo, pattern),
+        ilike(articles.summaryKo, pattern),
+        ilike(articles.titleOriginal, pattern),
+        ilike(articles.descriptionOriginal, pattern),
+      )
+    : undefined;
+
+  const filter = and(categoryFilter, searchFilter);
 
   const requested =
     typeof pageParam === "string" && /^\d+$/.test(pageParam) ? Number(pageParam) : 1;
@@ -94,9 +110,19 @@ async function DashboardContent({
 
   return (
     <>
-      <CategoryBar categories={categoryList} selected={selected} />
+      <CategoryBar categories={categoryList} selected={selected} q={q} />
+      <div className="mt-4">
+        <SearchBar q={q} category={selected} />
+      </div>
+      {q && (
+        <p role="status" className="mt-4 text-sm text-zinc-600">
+          ‘{q}’ 검색 결과 {total}건
+        </p>
+      )}
       {rows.length === 0 ? (
-        <p className="mt-16 text-center text-zinc-500">표시할 뉴스가 없습니다.</p>
+        <p className="mt-16 text-center text-zinc-500">
+          {q ? "검색 결과가 없습니다." : "표시할 뉴스가 없습니다."}
+        </p>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((a) => (
@@ -104,7 +130,7 @@ async function DashboardContent({
           ))}
         </div>
       )}
-      <Pagination page={page} totalPages={totalPages} category={selected} />
+      <Pagination page={page} totalPages={totalPages} category={selected} q={q} />
     </>
   );
 }
